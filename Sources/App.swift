@@ -161,6 +161,7 @@ private func settle(_ flies: inout [Firefly], with items: [Waiting]) {
     """
 
     static func main() {
+        Console.setup()
         var args = Array(CommandLine.arguments.dropFirst())
         if args.contains("--help") || args.contains("-h") { print(usage); return }
         var settings = Settings.load()
@@ -212,8 +213,8 @@ private func settle(_ flies: inout [Firefly], with items: [Waiting]) {
 
         let gather = { demo ? Look.demo() : Look.everything(Settings.load()) }
         let env = ProcessInfo.processInfo.environment
-        let tty = isatty(STDOUT_FILENO) == 1
-        let watching = !once && !line && tty && isatty(STDIN_FILENO) == 1
+        let tty = Console.stdoutIsTTY
+        let watching = !once && !line && tty && Console.stdinIsTTY
         var items = watching && !demo ? [] : gather() // the live view opens at once and looks in the background
         if line {
             let repos = items.filter { if case .repo = $0.kind { true } else { false } }.count, notes = items.count - repos
@@ -233,9 +234,7 @@ private func settle(_ flies: inout [Firefly], with items: [Waiting]) {
             print(compose(w: w, h: h - 1, flies: flies, selected: nil, now: t, wall: now0, live: false, demo: demo).render(color: color))
             return
         }
-        signal(SIGINT) { _ in quitFlag = 1 }
-        signal(SIGTERM) { _ in quitFlag = 1 }
-        signal(SIGHUP) { _ in quitFlag = 1 }
+        Console.onQuit { _ in quitFlag = 1 }
         let terminal = Terminal()
         terminal.open()
         defer { terminal.close() }
@@ -246,7 +245,7 @@ private func settle(_ flies: inout [Firefly], with items: [Waiting]) {
             while quitFlag == 0 {
                 let found = gather()
                 lock.lock(); fresh = found; lock.unlock()
-                for _ in 0..<300 where quitFlag == 0 { usleep(100_000) }
+                for _ in 0..<300 where quitFlag == 0 { Console.sleep(100_000) }
             }
         }
         looker.start()
@@ -281,7 +280,7 @@ private func settle(_ flies: inout [Firefly], with items: [Waiting]) {
             let clear = s != size ? "\u{1b}[2J" : ""
             size = s
             write(clear + "\u{1b}[H" + compose(w: s.0, h: s.1, flies: flies, selected: selected, now: now, wall: now, live: true, demo: demo).render(color: color))
-            usleep(70_000)
+            Console.sleep(70_000)
         }
     }
 

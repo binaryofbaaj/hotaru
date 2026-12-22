@@ -12,16 +12,24 @@ Commit and push, or tick off a note, and its firefly fades into the dark. When n
 
 ## Install
 
-**macOS 13 or later**, Apple Silicon or Intel:
+**macOS 13 or later**, Apple Silicon or Intel, in Terminal:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/binaryofbaaj/hotaru/main/install.sh | sh
 hotaru
 ```
 
-**From source:** `git clone https://github.com/binaryofbaaj/hotaru && cd hotaru && make install`
+**Windows 10 or 11**, in PowerShell or Windows Terminal:
 
-**Uninstall:** `rm ~/.local/bin/hotaru && rm -rf ~/.config/hotaru ~/Library/Caches/hotaru`
+```powershell
+irm https://raw.githubusercontent.com/binaryofbaaj/hotaru/main/install.ps1 | iex
+```
+
+On Windows, git needs to be on your PATH ([Git for Windows](https://git-scm.com/download/win)).
+
+**From source:** `git clone https://github.com/binaryofbaaj/hotaru && cd hotaru && make install` (on Windows, with [Swift](https://www.swift.org/install/windows/) installed: `.\build.ps1`)
+
+**Uninstall:** `rm ~/.local/bin/hotaru && rm -rf ~/.config/hotaru ~/Library/Caches/hotaru` (on Windows: `Remove-Item -Recurse $env:LOCALAPPDATA\Programs\hotaru`)
 
 ## Use
 
@@ -54,4 +62,5 @@ macOS doesn't let other apps read your notifications, and that's how it should b
 make            # .build/hotaru
 make install    # ~/.local/bin/hotaru
 make dist       # universal release package: dist/hotaru-macos.tar.gz
+.\build.ps1 -Package   # Windows release package: dist\hotaru-windows-x64.zip
 ```

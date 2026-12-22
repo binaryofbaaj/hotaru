@@ -52,20 +52,30 @@ struct Waiting: Equatable {
 }
 
 enum Look {
+    private static let gitPath = Console.find("git")
     private static func run(_ args: [String], in dir: String) -> String? {
         let p = Process()
-        p.executableURL = URL(fileURLWithPath: "/usr/bin/git")
+        guard let git = gitPath else { return nil }
+        p.executableURL = URL(fileURLWithPath: git)
         p.arguments = ["-C", dir] + args
         let out = Pipe()
         p.standardOutput = out; p.standardError = FileHandle.nullDevice
+        #if os(Windows)
+        var env = ProcessInfo.processInfo.environment; env["GIT_OPTIONAL_LOCKS"] = "0"
+        p.environment = env
+        #else
         p.environment = ["GIT_OPTIONAL_LOCKS": "0", "HOME": ProcessInfo.processInfo.environment["HOME"] ?? "", "PATH": "/usr/bin:/bin"]
+        #endif
         guard (try? p.run()) != nil else { return nil }
         // Some repos answer slowly (huge ones, or files still in the cloud): give each a few seconds, then move on.
         var data = Data()
         let done = DispatchSemaphore(value: 0)
         DispatchQueue.global().async { data = out.fileHandleForReading.readDataToEndOfFile(); done.signal() }
         if done.wait(timeout: .now() + 3) == .timedOut {
-            p.terminate(); kill(p.processIdentifier, SIGKILL)
+            p.terminate()
+            #if !os(Windows)
+            kill(p.processIdentifier, SIGKILL)
+            #endif
             _ = done.wait(timeout: .now() + 1)
             return nil
         }
@@ -92,7 +102,7 @@ enum Look {
 
     // Repos that didn't answer in time are left alone for a while, so every look stays quick.
     private static var slowFile: URL {
-        URL(fileURLWithPath: Settings.homePath).appendingPathComponent("Library/Caches/hotaru/slow.json")
+        Console.cacheDirectory("hotaru").appendingPathComponent("slow.json")
     }
     static func slowRepos() -> [String: Double] {
         (try? JSONDecoder().decode([String: Double].self, from: Data(contentsOf: slowFile))) ?? [:]
